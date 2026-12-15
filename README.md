@@ -1,6 +1,10 @@
 # Controle Remoto TV
 
-[Baixar APK da versão 1.0.0](https://github.com/andrejvines-commits/controle-remoto-tv/releases/tag/v1.0.0)
+[Baixar APK da versão 1.0.1](https://github.com/andrejvines-commits/controle-remoto-tv/releases/tag/v1.0.1)
+
+## Procurar aparelhos
+
+Na seção **TVs encontradas**, toque em **Procurar aparelhos**. O aplicativo verifica a subrede Wi-Fi atual, encontra o receiver ativo e lista cada aparelho identificado. Toque no aparelho desejado para iniciar o pareamento por PIN.
 
 Aplicativo Android nativo em Kotlin e Jetpack Compose para controlar esta app em celular/tablet Android e em Android TV.
 

@@ -79,6 +79,7 @@ fun ControllerScreen(
 ) {
     val connection by viewModel.connection.collectAsState()
     val devices by viewModel.devices.collectAsState()
+    val scanning by viewModel.scanning.collectAsState()
     var manualAddress by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
     var pairingAddress by remember { mutableStateOf<String?>(null) }
@@ -166,7 +167,7 @@ fun ControllerScreen(
                     ModeRow(mouseMode, { mouseMode = false }, { mouseMode = true })
                     ControlButtons(viewModel)
                     TextCard(viewModel, text) { text = it }
-                    DiscoveryCard(devices, manualAddress, { manualAddress = it }, viewModel) { pairingAddress = it }
+                    DiscoveryCard(devices, scanning, manualAddress, { manualAddress = it }, viewModel) { pairingAddress = it }
                     UpdateCard(updateManager) { updateMessage = it }
                 }
             }
@@ -184,7 +185,7 @@ fun ControllerScreen(
                 ModeRow(mouseMode, { mouseMode = false }, { mouseMode = true })
                 ControlButtons(viewModel)
                 TextCard(viewModel, text) { text = it }
-                DiscoveryCard(devices, manualAddress, { manualAddress = it }, viewModel) { pairingAddress = it }
+                DiscoveryCard(devices, scanning, manualAddress, { manualAddress = it }, viewModel) { pairingAddress = it }
                 UpdateCard(updateManager) { updateMessage = it }
             }
         }
@@ -272,6 +273,7 @@ private fun TextCard(viewModel: RemoteViewModel, text: String, onTextChange: (St
 @Composable
 private fun DiscoveryCard(
     devices: List<RemoteTv>,
+    scanning: Boolean,
     manualAddress: String,
     onAddressChange: (String) -> Unit,
     viewModel: RemoteViewModel,
@@ -283,12 +285,21 @@ private fun DiscoveryCard(
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("TVs encontradas", fontWeight = FontWeight.Bold)
-                TextButton(onClick = { viewModel.startDiscovery() }) { Text("Procurar") }
+                TextButton(onClick = { viewModel.startDiscovery(); viewModel.scanNetwork() }) {
+                    Text(if (scanning) "Procurando..." else "Procurar aparelhos")
+                }
             }
             devices.forEach { tv ->
                 OutlinedButton(onClick = { onPair(tv.address) }, Modifier.fillMaxWidth()) {
                     Text("${tv.name}  •  ${tv.address}")
                 }
+            }
+            if (!scanning && devices.isEmpty()) {
+                Text(
+                    "Nenhum aparelho encontrado. Toque em procurar novamente ou informe o endereço manual.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp,
+                )
             }
             if (bonded.isNotEmpty()) {
                 Text("Bluetooth emparelhado", fontWeight = FontWeight.Bold)

@@ -20,6 +20,7 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
     private val client = RemoteClient(application)
     private val discovery = RemoteDiscovery(application)
     val devices: StateFlow<List<RemoteTv>> = discovery.devices
+    val scanning: StateFlow<Boolean> = discovery.scanning
     private val _connection = MutableStateFlow(
         ConnectionState(client.tvName(), client.address(), false, "Desconectado"),
     )
@@ -28,6 +29,12 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
     fun startDiscovery() = discovery.start()
     fun stopDiscovery() = discovery.stop()
     fun addManual(address: String) = discovery.addManual(address)
+
+    fun scanNetwork() {
+        viewModelScope.launch {
+            discovery.scanNetwork()
+        }
+    }
 
     fun pair(address: String, pin: String, onDone: (String) -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch {
