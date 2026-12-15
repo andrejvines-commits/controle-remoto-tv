@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Toast
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
@@ -31,6 +32,7 @@ class MainActivity : ComponentActivity() {
     private val viewModel: RemoteViewModel by viewModels()
     private lateinit var updateManager: UpdateManager
     private var receiver: RemoteReceiver? = null
+    private var waitingForInstallPermission = false
     private val bluetoothPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
 
@@ -46,14 +48,9 @@ class MainActivity : ComponentActivity() {
                 val status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
                 if (status == DownloadManager.STATUS_SUCCESSFUL) {
                     val path = prefs.getString("pending_apk", "") ?: ""
-                    val apk = java.io.File(path)
-                    val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.files", apk)
-                    val install = Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(uri, "application/vnd.android.package-archive")
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-                    startActivity(install)
+                    startDownloadedApkInstaller(path)
+                } else {
+                    Toast.makeText(this@MainActivity, "Falha ao baixar a atualização.", Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -95,6 +92,43 @@ class MainActivity : ComponentActivity() {
         receiver?.stop()
         runCatching { unregisterReceiver(downloadReceiver) }
         super.onDestroy()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (waitingForInstallPermission && packageManager.canRequestPackageInstalls()) {
+            waitingForInstallPermission = false
+            val prefs = getSharedPreferences("updates", MODE_PRIVATE)
+            val path = prefs.getString("pending_apk", "") ?: ""
+            if (path.isNotBlank()) startDownloadedApkInstaller(path)
+        }
+    }
+
+    private fun startDownloadedApkInstaller(path: String) {
+        val apk = java.io.File(path)
+        if (!apk.exists()) {
+            Toast.makeText(this, "O arquivo da atualização não foi encontrado.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (!packageManager.canRequestPackageInstalls()) {
+            waitingForInstallPermission = true
+            Toast.makeText(this, "Autorize a instalação desta aplicação.", Toast.LENGTH_LONG).show()
+            startActivity(
+                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+                    data = android.net.Uri.parse("package:$packageName")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                },
+            )
+            return
+        }
+        val uri = FileProvider.getUriForFile(this, "$packageName.files", apk)
+        startActivity(
+            Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            },
+        )
     }
 
     private fun executeRemoteCommand(command: RemoteCommand) {

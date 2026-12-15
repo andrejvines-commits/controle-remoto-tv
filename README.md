@@ -1,6 +1,6 @@
 # Controle Remoto TV
 
-[Baixar APK da versão 1.0.1](https://github.com/andrejvines-commits/controle-remoto-tv/releases/tag/v1.0.1)
+[Baixar APK da versão 1.0.2](https://github.com/andrejvines-commits/controle-remoto-tv/releases/tag/v1.0.2)
 
 ## Procurar aparelhos
 

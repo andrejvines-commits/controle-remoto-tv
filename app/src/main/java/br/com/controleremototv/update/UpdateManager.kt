@@ -44,15 +44,18 @@ class UpdateManager(private val context: Context) {
     }
 
     fun downloadAndInstall(update: UpdateInfo): Long {
-        val directory = File(context.cacheDir, "updates")
-        if (!directory.exists()) directory.mkdirs()
-        val apk = File(directory, "controle-remoto-tv-${update.versionName}.apk")
+        val filename = "controle-remoto-tv-${update.versionName}.apk"
+        val downloads = context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)
+            ?: File(context.cacheDir, "updates").apply { if (!exists()) mkdirs() }
+        if (!downloads.exists()) downloads.mkdirs()
+        val apk = File(downloads, filename)
         if (apk.exists()) apk.delete()
         val request = DownloadManager.Request(Uri.parse(update.apkUrl))
             .setTitle("Atualização do Controle Remoto TV")
             .setDescription("Baixando versão ${update.versionName}")
+            .setMimeType("application/vnd.android.package-archive")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setDestinationUri(Uri.fromFile(apk))
+            .setDestinationInExternalFilesDir(context, android.os.Environment.DIRECTORY_DOWNLOADS, filename)
         val downloadId = (context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
         context.applicationContext.getSharedPreferences("updates", Context.MODE_PRIVATE)
             .edit().putLong("pending_download", downloadId).putString("pending_apk", apk.absolutePath).apply()
