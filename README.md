@@ -1,5 +1,7 @@
 # Controle Remoto TV
 
+[Baixar APK da versão 1.0.0](https://github.com/andrejvines-commits/controle-remoto-tv/releases/tag/v1.0.0)
+
 Aplicativo Android nativo em Kotlin e Jetpack Compose para controlar esta app em celular/tablet Android e em Android TV.
 
 ## Recursos
