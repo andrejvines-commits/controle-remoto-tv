@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.core.content.FileProvider
 import br.com.controleremototv.remote.RemoteCommand
@@ -33,6 +35,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var updateManager: UpdateManager
     private var receiver: RemoteReceiver? = null
     private var waitingForInstallPermission = false
+    private var tvModeState = mutableStateOf(false)
     private val bluetoothPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
 
@@ -60,7 +63,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         updateManager = UpdateManager(this)
 
-        val isTv = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+        val isTv = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+            android.os.Build.MANUFACTURER.contains("tcl", ignoreCase = true) ||
+            android.os.Build.MODEL.contains("P7I", ignoreCase = true)
+        tvModeState.value = isTv
         if (isTv) {
             receiver = RemoteReceiver(this, ::executeRemoteCommand)
             receiver?.start()
@@ -72,8 +78,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             RemoteTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    if (isTv) TvReceiverScreen(receiver!!)
-                    else ControllerScreen(viewModel, updateManager) {
+                    if (tvModeState.value) TvReceiverScreen(receiver!!)
+                    else ControllerScreen(viewModel, updateManager, {
                         if (android.os.Build.VERSION.SDK_INT >= 31) {
                             bluetoothPermissionLauncher.launch(
                                 arrayOf(
@@ -82,7 +88,7 @@ class MainActivity : ComponentActivity() {
                                 ),
                             )
                         }
-                    }
+                    }, ::activateTvMode)
                 }
             }
         }
@@ -129,6 +135,14 @@ class MainActivity : ComponentActivity() {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             },
         )
+    }
+
+    private fun activateTvMode() {
+        if (receiver == null) {
+            receiver = RemoteReceiver(this, ::executeRemoteCommand)
+        }
+        receiver?.start()
+        tvModeState.value = true
     }
 
     private fun executeRemoteCommand(command: RemoteCommand) {

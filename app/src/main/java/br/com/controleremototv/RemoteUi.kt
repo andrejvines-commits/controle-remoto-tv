@@ -76,6 +76,7 @@ fun ControllerScreen(
     viewModel: RemoteViewModel,
     updateManager: UpdateManager,
     requestBluetooth: () -> Unit,
+    activateTvMode: () -> Unit,
 ) {
     val connection by viewModel.connection.collectAsState()
     val devices by viewModel.devices.collectAsState()
@@ -153,10 +154,10 @@ fun ControllerScreen(
                     Modifier.weight(0.48f).fillMaxHeight().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    StatusCard(connection, viewModel) {
+                    StatusCard(connection, viewModel, {
                         requestBluetooth()
                         bluetoothInfo = true
-                    }
+                    }, activateTvMode)
                     if (mouseMode) Touchpad(viewModel, Modifier.fillMaxWidth().height(220.dp))
                     else DPad(viewModel)
                 }
@@ -176,10 +177,10 @@ fun ControllerScreen(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                StatusCard(connection, viewModel) {
+                StatusCard(connection, viewModel, {
                     requestBluetooth()
                     bluetoothInfo = true
-                }
+                }, activateTvMode)
                 if (mouseMode) Touchpad(viewModel, Modifier.fillMaxWidth().height(220.dp))
                 else DPad(viewModel)
                 ModeRow(mouseMode, { mouseMode = false }, { mouseMode = true })
@@ -193,7 +194,12 @@ fun ControllerScreen(
 }
 
 @Composable
-private fun StatusCard(connection: ConnectionState, viewModel: RemoteViewModel, onBluetooth: () -> Unit) {
+private fun StatusCard(
+    connection: ConnectionState,
+    viewModel: RemoteViewModel,
+    onBluetooth: () -> Unit,
+    activateTvMode: () -> Unit,
+) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(connection.status, fontWeight = FontWeight.Bold, color = if (connection.connected) Color(0xFF62D39B) else Color(0xFFFFB000))
@@ -201,6 +207,7 @@ private fun StatusCard(connection: ConnectionState, viewModel: RemoteViewModel, 
             Text(connection.address ?: "Procure ou informe um endereço", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = onBluetooth) { Text("Bluetooth") }
+                TextButton(onClick = activateTvMode) { Text("Usar nesta TV") }
                 if (connection.connected) TextButton(onClick = { viewModel.disconnect() }) { Text("Desconectar") }
             }
         }
