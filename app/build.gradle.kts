@@ -27,8 +27,8 @@ android {
         applicationId = "br.com.controleremototv"
         minSdk = 26
         targetSdk = 36
-        versionCode = (System.getenv("VERSION_CODE") ?: "4").toInt()
-        versionName = System.getenv("VERSION_NAME") ?: "1.0.3"
+        versionCode = (System.getenv("VERSION_CODE") ?: "5").toInt()
+        versionName = System.getenv("VERSION_NAME") ?: "1.0.4"
 
         buildConfigField(
             "String",

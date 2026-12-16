@@ -102,6 +102,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        updateManager.pendingUpdate()?.let { update ->
+            if (packageManager.canRequestPackageInstalls()) {
+                updateManager.clearPendingUpdate()
+                updateManager.downloadAndInstall(update)
+            }
+        }
         if (waitingForInstallPermission && packageManager.canRequestPackageInstalls()) {
             waitingForInstallPermission = false
             val prefs = getSharedPreferences("updates", MODE_PRIVATE)

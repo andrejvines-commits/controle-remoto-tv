@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
+import android.provider.Settings
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -20,6 +21,35 @@ data class UpdateInfo(
 )
 
 class UpdateManager(private val context: Context) {
+    fun canInstallPackages(): Boolean =
+        context.packageManager.canRequestPackageInstalls()
+
+    fun requestInstallPermission(update: UpdateInfo) {
+        context.getSharedPreferences("updates", Context.MODE_PRIVATE).edit()
+            .putString("pending_update_name", update.versionName)
+            .putString("pending_update_url", update.apkUrl)
+            .apply()
+        val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+            data = Uri.parse("package:${context.packageName}")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    }
+
+    fun pendingUpdate(): UpdateInfo? {
+        val prefs = context.getSharedPreferences("updates", Context.MODE_PRIVATE)
+        val name = prefs.getString("pending_update_name", null)
+        val url = prefs.getString("pending_update_url", null)
+        return if (!name.isNullOrBlank() && !url.isNullOrBlank()) UpdateInfo(name, url) else null
+    }
+
+    fun clearPendingUpdate() {
+        context.getSharedPreferences("updates", Context.MODE_PRIVATE).edit()
+            .remove("pending_update_name")
+            .remove("pending_update_url")
+            .apply()
+    }
+
     suspend fun check(repository: String, currentVersion: String): UpdateInfo? = withContext(Dispatchers.IO) {
         val connection = URL("https://api.github.com/repos/$repository/releases/latest")
             .openConnection() as HttpURLConnection

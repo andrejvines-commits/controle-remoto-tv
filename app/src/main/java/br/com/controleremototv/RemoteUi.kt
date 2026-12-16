@@ -350,8 +350,13 @@ private fun UpdateCard(updateManager: UpdateManager, onMessage: (String) -> Unit
                         val update = updateManager.check(BuildConfig.GITHUB_REPOSITORY, BuildConfig.VERSION_NAME)
                         if (update == null) onMessage("Você já está na versão mais recente.")
                         else {
-                            updateManager.downloadAndInstall(update)
-                            onMessage("Baixando a versão ${update.versionName}.")
+                            if (updateManager.canInstallPackages()) {
+                                updateManager.downloadAndInstall(update)
+                                onMessage("Baixando e instalando a versão ${update.versionName}.")
+                            } else {
+                                updateManager.requestInstallPermission(update)
+                                onMessage("Autorize uma vez. Depois a atualização será baixada e instalada automaticamente.")
+                            }
                         }
                     } catch (error: Exception) {
                         onMessage(error.message ?: "Não foi possível verificar atualizações.")
